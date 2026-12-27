@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#E Bleu marine</title>
+<style>
+  :root { --bg: #f5f5f5; --ink: #111; --grey: #6f6f6f; --pad: 56px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; height: 100dvh; -webkit-tap-highlight-color: transparent; background: var(--bg); color: var(--ink); font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 13px; overflow: hidden; }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  body.live #stage canvas { transform: scaleX(-1); cursor: default; }
+  .bar { position: fixed; top: 22px; left: var(--pad); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+  .hint { position: fixed; right: var(--pad); top: 22px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--grey); }
+  .btn { position: fixed; bottom: 44px; border: 0; border-bottom: 1px solid currentColor; background: none; color: var(--ink); font: inherit; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; padding: 0 0 3px; cursor: pointer; }
+  .btn:disabled { opacity: .4; }
+  #fold { right: var(--pad); }
+  #wear { left: var(--pad); }
+  #msg { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); color: var(--grey); font-size: 12px; }
+  body.live .bar, body.live .btn, body.live #msg { color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.35); }
+  body.live .hint, body.live #fold, body:not(.live) #taille { display: none; }
+  .verres { position: fixed; left: var(--pad); top: 44px; display: flex; gap: 16px; }
+  .verres button { border: 0; border-bottom: 1px solid transparent; background: none; color: var(--grey); font: inherit; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; padding: 0 0 3px; cursor: pointer; }
+  .verres button[aria-pressed="true"] { color: var(--ink); border-color: currentColor; }
+  body.live .verres button { color: rgba(255,255,255,.72); text-shadow: 0 1px 6px rgba(0,0,0,.35); }
+  body.live .verres button[aria-pressed="true"] { color: #fff; }
+  /* les mesures de ce visage : l'ecart pupillaire s'ecrit si on le connait */
+  #taille { right: var(--pad); }
+  #mesures { position: fixed; right: var(--pad); top: 22px; margin: 0; display: grid; align-items: baseline; grid-template-columns: auto auto auto; column-gap: 10px; row-gap: 5px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.35); font-variant-numeric: tabular-nums; }
+  #mesures[hidden] { display: none; }
+  #mesures dt, #mesures dd { margin: 0; }
+  #mesures dd { text-align: right; }
+  #mesures input { width: 4ch; padding: 0; border: 0; border-bottom: 1px solid currentColor; border-radius: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: right; text-shadow: inherit; outline: 0; }
+  #mesures input:focus { border-bottom-width: 2px; margin-bottom: -1px; }
+  #stage canvas { touch-action: none; }
+  /* signal de prise : un cercle qui s'ouvre sur chaque charniere, jusqu'au premier retrait de la monture */
+  .grab-ring { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+  .grab-ring::before, .grab-ring::after { content: ''; position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 6px rgba(0,0,0,.25); }
+  .grab-ring::after { animation: ring-open 1.6s ease-out infinite; }
+  @keyframes ring-open { from { transform: scale(.45); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+  .grab-ring[hidden] { display: none; }
+  @media (max-width: 640px) {
+    :root { --pad: 16px; }
+    .bar { top: calc(14px + env(safe-area-inset-top)); left: var(--pad); }
+    .hint { display: none; }
+    /* boutons pleins, empiles en bas, lisibles sur la video */
+    .btn { left: var(--pad) !important; right: var(--pad) !important; width: auto; border: 0; border-radius: 999px; padding: 15px 0; text-align: center; font-size: 13px; }
+    #wear { bottom: calc(16px + env(safe-area-inset-bottom)); background: var(--ink); color: #fff; }
+    #fold, #taille { bottom: calc(72px + env(safe-area-inset-bottom)); background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1px #d6d6d6; }
+    #msg { left: var(--pad); right: var(--pad); transform: none; bottom: calc(132px + env(safe-area-inset-bottom)); text-align: center; }
+    .verres { top: calc(36px + env(safe-area-inset-top)); }
+    #mesures { left: var(--pad); right: auto; top: calc(66px + env(safe-area-inset-top)); }
+    #mesures input { font-size: 16px; line-height: 14px; width: 5.4ch; margin: 0 0 -2px -1.4ch; transform: scale(.75); transform-origin: right bottom; }   /* 16 px : en dessous, l'iPhone agrandit toute la page quand on y touche */
+    body.live .bar { color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.4); }
+    body.live #wear, body.live #taille { background: rgba(255,255,255,.92); color: var(--ink); text-shadow: none; }
+    body.live #msg { color: var(--ink); text-shadow: none; background: rgba(255,255,255,.85); border-radius: 12px; padding: 8px 12px; }
+    body.live #msg:empty { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="bar">#E Bleu marine</div>
+<div class="verres" role="group" aria-label="Verres"><button type="button" aria-pressed="true">Verres clairs</button><button type="button" aria-pressed="false">Verres solaires</button></div>
+<div class="hint">Faites-la tourner</div>
+<dl id="mesures" hidden>
+  <dt>Écart pupillaire</dt><dd><input id="pd" inputmode="decimal" autocomplete="off" aria-label="Écart pupillaire en millimètres"> mm</dd><dd id="how">estimé</dd>
+  <dt>Visage</dt><dd><span id="visage"></span> mm</dd><dd></dd>
+  <dt>Monture</dt><dd><span id="monture"></span> mm</dd><dd id="verdict"></dd>
+</dl>
+<button class="btn" id="fold" type="button" disabled>Fermer les branches</button>
+<button class="btn" id="wear" type="button" disabled>Porter la monture</button>
+<button class="btn" id="taille" type="button">Taille réelle</button>
+<div id="msg"></div>
+<div class="grab-ring" hidden></div><div class="grab-ring" hidden></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module" src="lib/navy-tryon.js?v=2712-0850"></script>
+</body>
+</html>
